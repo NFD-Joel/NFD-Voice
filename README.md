@@ -1,15 +1,16 @@
 # NFD Voice
 
-Sprache zu Text für Android, komplett auf dem Handy und ohne Google (GrapheneOS). **Stand:** 0.1, frühe Version.
+Sprache zu Text für Android, komplett auf dem Handy und ohne Google (GrapheneOS). **Stand:** 0.2, frühe Version.
 
 - Einsprechen und kopieren, teilen oder verbessern. Sprachen dürfen von Satz zu Satz wechseln (Deutsch, Spanisch, Englisch, Portugiesisch, Französisch, Italienisch)
 - Tastatur zum Einsprechen in jeder App
 - Sprachnachrichten und Aufnahmen aus anderen Apps in Text verwandeln: einfach mit NFD Voice teilen
+- **Klaus**, der Assistent: gedrückt halten, sagen, fertig ausgefüllt. „Morgen um 15 Uhr Zahnarzt“, „lista de compras: pan, leche“, „setz Butter auf die Einkaufsliste“, „erinnere mich am Montag an die Miete“, „50.000 nafta“, „weck mich um halb sieben“, „timer 10 minutes“, „öffne den Kalender“. Er füllt NFD Calendar, Notes, Budget oder Clock aus, gespeichert wird erst dort. Start über die Assistent-Taste, eine Kachel oder ein eigenes Icon
 - Andere Apps können Sprache abfragen, zum Beispiel [NFD Budget](https://github.com/NFD-Joel/NFD-Budget)
 
 **Kein Internet.** Die App hat die Berechtigung dafür nicht, Ton wird nie gespeichert. Das Mikrofon läuft nur, solange du es siehst.
 
-Das Sprachmodell steckt in der App, deshalb ist sie rund 380 MB groß. Beim Verstehen braucht sie etwa 1 GB Arbeitsspeicher und gibt ihn danach wieder frei.
+Das Sprachmodell steckt in der App, deshalb ist sie rund 410 MB groß. Beim Verstehen braucht sie etwa 1 GB Arbeitsspeicher und gibt ihn danach wieder frei.
 
 Modell: [Whisper small](https://github.com/openai/whisper) (MIT) in der Fassung von [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), gerechnet mit [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT).
 

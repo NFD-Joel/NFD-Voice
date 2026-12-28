@@ -95,6 +95,39 @@ class DeviceTest {
         device.executeShellCommand("cmd uimode night yes"); Thread.sleep(2500); shot("22-tastatur-dunkel"); device.executeShellCommand("ime reset")
     }
 
+    private fun other(app: String, t: String, sec: Int = 60): UiObject2 { repeat(sec * 4) { inst.uiAutomation.clearCache(); device.findObject(By.pkg(app).textContains(t))?.let { return it }; Thread.sleep(250) }; throw AssertionError("'$t' in $app nicht gefunden") }
+    private fun klaus() = context.startActivity(Intent(context, KlausActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    @Test fun g_klaus() {
+        // Über die Assistent-Taste, wie mit dem Ein-Aus-Knopf
+        note("Assistent: " + device.executeShellCommand("cmd role add-role-holder android.app.role.ASSISTANT ${context.packageName}") + device.executeShellCommand("cmd role get-role-holders android.app.role.ASSISTANT"))
+        play("klaus-termin.wav", end = false); device.pressHome(); Thread.sleep(1000); device.executeShellCommand("input keyevent KEYCODE_ASSIST"); obj("Klaus is listening", 15); shot("40-klaus")
+        other("com.xaytag.calendar", "Zahnarzt"); Thread.sleep(1500); shot("41-kalender"); other("com.xaytag.calendar", "3:00 PM"); device.pressBack(); device.pressHome()
+        play("klaus-liste.wav", end = false); klaus(); other("com.xaytag.notes", "Milch"); Thread.sleep(1500); shot("42-liste"); device.pressHome()
+        play("klaus-timer.wav", end = false); klaus(); other("com.xaytag.clock", "Start"); Thread.sleep(1500); shot("43-timer"); device.pressHome()
+        // Budget fehlt hier, dann bietet Klaus die Adresse an
+        play("klaus-geld.wav", end = false); klaus(); obj("NFD Budget is missing", 60); shot("44-fehlt"); obj("Cancel").click(); Thread.sleep(800)
+        // Kein klarer Auftrag: nachfragen
+        play("diktat.wav", end = false); klaus(); val end = System.currentTimeMillis() + 90_000; while (find("Say it again") == null && device.currentPackageName == context.packageName && System.currentTimeMillis() < end) Thread.sleep(300)
+        note("Diktat bei Klaus: ${device.currentPackageName}"); shot("45-diktat"); device.pressHome()
+    }
+
+    @Test fun i_choose() {
+        play("klaus-unklar.wav", end = false); device.pressHome(); klaus(); obj("What should this become?", 60); shot("48-was-daraus"); note("Unklar: " + device.findObject(By.clazz("android.widget.EditText")).text)
+        obj("Note").click(); other("com.xaytag.notes", "Motor"); Thread.sleep(1200); shot("49-notiz"); device.pressHome()
+        klaus(); obj("What should this become?", 60); device.findObject(By.clazz("android.widget.EditText")).text = "Morgen um 9 Uhr Motor prüfen"; obj("Add to calendar").click(); other("com.xaytag.calendar", "Motor prüfen"); device.pressHome()
+    }
+
+    @Test fun h_ask() {
+        launch(); val a = app.sound; app.sound = { object : Source { var n = 0; override fun read(into: FloatArray): Int { Thread.sleep(5); into.fill(0f); return if (n++ > 30) -1 else into.size }; override fun close() {} } }
+        klaus(); obj("Nothing was understood", 20); shot("46-stille"); app.sound = a; device.pressBack(); Thread.sleep(800)
+        launch(); obj("Settings").click(); obj("German"); device.findObject(By.scrollable(true)).scroll(androidx.test.uiautomator.Direction.DOWN, 0.7f); Thread.sleep(500); shot("47-klaus-einstellungen")
+        // Jeder Auftrag findet eine App, oder Klaus merkt, dass sie fehlt
+        val now = java.time.LocalDateTime.now()
+        for ((s, what) in listOf("Morgen um 15 Uhr Zahnarzt" to What.EVENT, "Weck mich um 6 Uhr" to What.ALARM, "Einkaufsliste: Milch" to What.LIST, "Öffne den Kalender" to What.OPEN)) { val p = understand(listOf(s), now); assertEquals(what, p.what); val i = Hand.intent(context, p, listOf(Heard(s, "de", 0f))); assertNotNull("$s $i", i.resolveActivity(context.packageManager)) }
+        val m = understand(listOf("Klaus, trag 12.500 Milch ins Budget ein"), now); assertTrue(Hand.intent(context, m, listOf(Heard("Klaus, trag 12.500 Milch ins Budget ein", "de", 0f))).getStringExtra("result")!!.contains("\"12.500 Milch\""))
+    }
+
     @Test fun f_file() {
         val f = File(context.cacheDir, "Recording.wav"); inst.context.assets.open("diktat.wav").use { i -> f.outputStream().use { i.copyTo(it) } }
         launch(); main { model().read(Uri.fromFile(f)) }; Thread.sleep(1500); shot("30-datei"); obj("Copy", 90); val n = main { app.store.notes.single() }; note("Datei: ${n.text}"); assertTrue(n.text, n.text.length > 40)

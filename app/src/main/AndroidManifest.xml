@@ -4,6 +4,21 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Klaus trägt nur in diese Apps ein -->
+    <queries>
+        <package android:name="com.xaytag.calendar" />
+        <package android:name="com.xaytag.notes" />
+        <package android:name="com.xaytag.budget" />
+        <package android:name="com.xaytag.clock" />
+        <package android:name="com.xaytag.calculator" />
+        <package android:name="com.xaytag.files" />
+        <package android:name="com.xaytag.phone" />
+        <package android:name="com.xaytag.messages" />
+        <package android:name="com.xaytag.mail" />
+        <intent><action android:name="android.intent.action.SET_ALARM" /></intent>
+        <intent><action android:name="android.intent.action.SET_TIMER" /></intent>
+    </queries>
+
     <application
         android:name=".App"
         android:largeHeap="true"
@@ -44,6 +59,49 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Klaus: über die Assistent-Taste, die Kachel, ein eigenes Icon oder aus der App. -->
+        <activity
+            android:name=".KlausActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="Klaus"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Sheet"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".KlausLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_klaus"
+            android:label="Klaus"
+            android:targetActivity=".KlausActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <service
+            android:name=".KlausTile"
+            android:exported="true"
+            android:icon="@drawable/klaus"
+            android:label="Klaus"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".Keyboard"

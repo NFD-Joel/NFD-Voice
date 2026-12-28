@@ -98,7 +98,7 @@ private fun Home(model: VoiceModel, onSpeak: () -> Unit, onFile: () -> Unit) {
                 }
             }
         }
-        if (chosen.isEmpty()) Actions { Action(R.drawable.mic, "Speak", colors.primary, onClick = onSpeak); Action(R.drawable.file, "Audio file", onClick = onFile) }
+        if (chosen.isEmpty()) Actions { Action(R.drawable.mic, "Speak", colors.primary, onClick = onSpeak); Action(R.drawable.klaus, "Klaus") { context.startActivity(Intent(context, com.xaytag.app.KlausActivity::class.java)) }; Action(R.drawable.file, "Audio file", onClick = onFile) }
         else {
             val all = model.store.notes.filter { it.id in chosen }.joinToString("\n\n") { it.text }
             Actions { Action(R.drawable.copy, "Copy") { copy(context, all); model.selected = emptySet() }; Action(R.drawable.share, "Share") { share(context, all) }; Action(R.drawable.trash, "Delete", colors.error) { model.remove(chosen) }; Action(R.drawable.close, "Cancel") { model.selected = emptySet() } }
@@ -156,6 +156,13 @@ private fun SettingsScreen(model: VoiceModel) {
             item { SectionTitle("Languages you speak") }
             item { Card { Engine.NAMES.forEach { (id, name) -> val on = id in store.languages; Line(null, name, null, Modifier.toggleable(on, role = Role.Switch) { store.language(id, it) }) { Switch(on, null) } } } }
             item { Text("Fewer languages means fewer mix-ups.", Modifier.padding(12.dp, 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+            item { SectionTitle("Klaus") }
+            item { Card {
+                val pm = context.packageManager; val own = android.content.ComponentName(context, "com.xaytag.app.KlausLauncher"); var icon by remember { mutableStateOf(pm.getComponentEnabledSetting(own) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) }
+                Line(R.drawable.klaus, "Ask Klaus with the power button", "Choose NFD Voice as digital assistant. Then set “Press and hold power button” to assistant in Android's gesture settings.", onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }.recoverCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } })
+                Line(null, "Klaus on the home screen", "A separate icon in the app list", Modifier.toggleable(icon, role = Role.Switch) { icon = it; pm.setComponentEnabledSetting(own, if (it) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP) }) { Switch(icon, null, Modifier.padding(start = 12.dp)) }
+                Line(null, "What Klaus can do", "Events, tasks, notes, checklists, expenses, alarms and timers, in German, Spanish and English. He fills in the right app, you save it there. There is also a Klaus tile for the quick settings.")
+            } }
             item { SectionTitle("Speak in other apps") }
             item { Card {
                 Line(R.drawable.keyboard, "Voice typing", if (enabled) "On. Use the microphone key of your keyboard, or the keyboard switch at the bottom." else "Off. Turn on NFD Voice in Android's keyboard list.", onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) } })

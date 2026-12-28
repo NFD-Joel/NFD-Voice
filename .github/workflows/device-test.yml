@@ -30,6 +30,11 @@ jobs:
           key: whisper-small-int8
       - run: bash scripts/model.sh
       - run: gradle assembleDebug assembleDebugAndroidTest
+      # Klaus füllt diese Apps aus. NFD Budget läuft nicht auf dem Emulator, dafür zeigt es, was Klaus ohne eine App macht.
+      - name: Andere NFD-Apps holen
+        run: for a in Calendar Notes Clock; do gh release download -R NFD-Joel/NFD-$a -p '*.apk' -O others-$a.apk; done
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35

@@ -8,6 +8,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 # Die große App belegt den Emulator nach dem Installieren noch eine Weile
 adb shell cmd package compile -m speed -f $APP >/dev/null; sleep 40
+for a in others-*.apk; do adb install -r -g $a; done
 adb logcat -c
 adb shell am instrument -w $APP.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt | sed 's/^/RESULT /'
 mkdir -p shots

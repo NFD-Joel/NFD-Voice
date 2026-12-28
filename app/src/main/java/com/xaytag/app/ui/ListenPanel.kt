@@ -35,7 +35,7 @@ fun Levels(level: Float, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ListenPanel(l: Listener, title: String, modifier: Modifier = Modifier, onCancel: () -> Unit, onAgain: () -> Unit, onDone: () -> Unit) {
+fun ListenPanel(l: Listener, title: String, modifier: Modifier = Modifier, onCancel: () -> Unit, onAgain: () -> Unit, hint: String = "A short pause between two things helps.", onDone: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth().padding(22.dp, 22.dp, 22.dp, 14.dp)) {
         Text(when { l.on -> title; l.waiting > 0 -> "One moment"; else -> l.error ?: title }, style = MaterialTheme.typography.titleLarge)
@@ -44,7 +44,7 @@ fun ListenPanel(l: Listener, title: String, modifier: Modifier = Modifier, onCan
         Column(Modifier.padding(vertical = 16.dp).heightIn(min = 96.dp, max = 260.dp).verticalScroll(scroll)) {
             l.said.forEach { Text(it.best.text, Modifier.padding(vertical = 3.dp), style = MaterialTheme.typography.bodyLarge) }
             if (l.waiting > 0) Text("…", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-            else if (l.said.isEmpty() && l.on) Text("A short pause between two things helps.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            else if (l.said.isEmpty() && l.on) Text(hint, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
         }
         if (l.on) Levels(l.level) else Box(Modifier.fillMaxWidth().height(44.dp), Alignment.Center) { if (l.waiting > 0) LinearProgressIndicator(Modifier.fillMaxWidth(0.6f)) }
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
