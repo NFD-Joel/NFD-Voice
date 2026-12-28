@@ -109,7 +109,7 @@ class DeviceTest {
         banner("Zahnarzt"); shot("41-meldung"); banner("Zahnarzt").click(); other("com.xaytag.calendar", "Zahnarzt"); Thread.sleep(1500); shot("42-kalender"); device.pressBack(); device.pressHome()
         play("klaus-liste.wav", end = false); klaus(); banner("Einkaufsliste"); shot("43-meldung-liste"); banner("Einkaufsliste").click(); other("com.xaytag.notes", "Milch"); Thread.sleep(1200); shot("44-liste"); device.pressHome()
         play("klaus-timer.wav", end = false); klaus(); banner("Timer"); shot("45-meldung-timer"); (device.findObject(By.pkg("com.android.systemui").text("Undo")) ?: device.findObject(By.pkg("com.android.systemui").text("UNDO")))!!.click(); banner("Undone"); shot("46-zurueck"); device.pressHome()
-        play("klaus-geld.wav", end = false); klaus(); banner("30.000"); shot("47-meldung-geld"); banner("30.000").click(); other("com.xaytag.budget", "30"); Thread.sleep(1500); shot("48-geld"); device.pressHome()
+        play("klaus-geld.wav", end = false); klaus(); banner("30,000"); shot("47-meldung-geld"); banner("30,000").click(); other("com.xaytag.budget", "30"); Thread.sleep(1500); shot("48-geld"); device.pressHome()
         // Auf Wunsch wie früher nur ausfüllen, und ohne die App deren Adresse
         main { app.store.enterDirectly(false) }; play("klaus-liste.wav", end = false); klaus(); other("com.xaytag.notes", "Milch"); device.pressHome(); main { app.store.enterDirectly(true) }
         device.executeShellCommand("pm uninstall com.xaytag.budget"); play("klaus-geld.wav", end = false); klaus(); obj("NFD Budget is missing", 60); shot("49-fehlt"); obj("Cancel").click(); Thread.sleep(800)
