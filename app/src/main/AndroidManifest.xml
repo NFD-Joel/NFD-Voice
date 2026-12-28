@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Neue Berechtigungen auch in app.properties erlauben. -->
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
+        android:name=".App"
+        android:largeHeap="true"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_rules"
         android:hasFragileUserData="true"
@@ -16,7 +19,42 @@
             android:name=".AppActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize">
+            <!-- Sprachnachrichten und Aufnahmen aus anderen Apps -->
+            <intent-filter android:label="Turn into text">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Für andere Apps: zeigt ein Feld zum Sprechen und gibt den Text zurück. -->
+        <activity
+            android:name=".ListenActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Sheet">
+            <intent-filter>
+                <action android:name="com.xaytag.voice.LISTEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".Keyboard"
+            android:exported="true"
+            android:label="NFD Voice"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/keyboard" />
+        </service>
 
         <!-- Ein Eintrag je Icon-Farbe, immer nur einer ist an. Namen nie ändern, sonst verschwindet das Icon vom Startbildschirm. -->
         <activity-alias

@@ -1,56 +1,106 @@
 package com.xaytag.app
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.speech.RecognizerIntent
+import android.util.Log
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
+import com.xaytag.app.core.*
+import com.xaytag.app.data.*
+import com.xaytag.app.ui.VoiceModel
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 
-/** Bedient die App wie ein Nutzer. Bilder landen auf dem Zweig "shots", bei Fehlern als FAIL-*.png. */
+/** Bedient die App wie ein Nutzer. Gesprochen wird mit künstlichen Stimmen, alle Beträge sind erfunden. Bilder landen auf dem Zweig "shots", bei Fehlern als FAIL-*.png. */
 @RunWith(AndroidJUnit4::class)
 class DeviceTest {
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val context: Context = inst.targetContext
+    private val app = context.applicationContext as App
+    private val device = UiDevice.getInstance(inst)
     private val shots = File(context.filesDir, "shots").apply { mkdirs() }
 
-    @get:Rule val onFailure = object : TestWatcher() {
-        override fun failed(e: Throwable?, d: Description) { device.takeScreenshot(File(shots, "FAIL-${d.methodName}.png")) }
-    }
+    @get:Rule val onFailure = object : TestWatcher() { override fun failed(e: Throwable?, d: Description) { device.takeScreenshot(File(shots, "FAIL-${d.methodName}.png")) } }
 
-    private fun launch() {
-        context.startActivity(Intent(context, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        obj("Entries")
-    }
-    private fun shot(name: String) { device.waitForIdle(); Thread.sleep(600); device.takeScreenshot(File(shots, "$name.png")) }
-    private fun obj(text: String): UiObject2 {
-        repeat(40) { (device.findObject(By.text(text)) ?: device.findObject(By.desc(text)))?.let { return it }; Thread.sleep(200) }
-        throw AssertionError("'$text' nicht gefunden")
-    }
-
-    @Test fun looks() {
-        for (mode in listOf("light", "dark")) {
-            device.executeShellCommand("cmd uimode night ${if (mode == "dark") "yes" else "no"}")
-            launch(); shot("01-home-$mode")
-            obj("Settings").click(); obj("Color accents"); shot("02-settings-$mode")
-        }
+    @Before fun clean() {
+        inst.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO)
         device.executeShellCommand("cmd uimode night no")
+        main { app.store.remove(app.store.notes.map { it.id }.toSet()) }
+    }
+    private fun <T> main(work: () -> T): T { var out: Result<T>? = null; inst.runOnMainSync { out = runCatching(work) }; return out!!.getOrThrow() }
+    private fun wav(name: String): FloatArray { val b = inst.context.assets.open(name).use { it.readBytes() }; val s = ByteBuffer.wrap(b, 44, b.size - 44).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer(); return FloatArray(s.remaining()) { s.get() / 32768f } }
+    /** Spielt eine Datei statt des Mikrofons, in echter Geschwindigkeit. */
+    private fun play(name: String, end: Boolean = true) { val x = wav(name); app.sound = { object : Source { var at = 0; override fun read(into: FloatArray): Int { Thread.sleep(100); if (at >= x.size) { if (end && at > x.size + RATE) return -1; at += into.size; into.fill(0f); return into.size }; val n = minOf(into.size, x.size - at); x.copyInto(into, 0, at, at + n); at += n; return n }; override fun close() {} } } }
+    private fun launch() { context.startActivity(Intent(context, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); obj("Speak") }
+    private fun shot(name: String) { Thread.sleep(700); device.takeScreenshot(File(shots, "$name.png")) }
+    private fun find(t: String): UiObject2? = inst.uiAutomation.clearCache().let { device.findObject(By.desc(t).pkg(context.packageName)) ?: device.findObject(By.text(t).pkg(context.packageName)) }
+    private fun obj(t: String, sec: Int = 8): UiObject2 { repeat(sec * 5) { find(t)?.let { return it }; device.findObject(By.pkg("android").text("Wait"))?.click(); Thread.sleep(200) }; throw AssertionError("'$t' nicht gefunden") }
+    private fun until(what: String, sec: Int, ok: () -> Boolean) { repeat(sec * 5) { if (main(ok)) return; Thread.sleep(200) }; throw AssertionError("$what kam nicht") }
+    private fun note(s: String) { Log.e("NFD", s) }
+
+    @Test fun a_expenses() = runBlocking {
+        val parts = ArrayList<FloatArray>(); Pauses { parts += it }.apply { add(wav("ausgaben.wav")); finish() }
+        val words = "Peaje, nafta, pan, leche, Milch, Brot, Butter, Toilettenpapier, papel higiénico. 10.000 peaje. 25.000 Brot und Milch. 60.000 nafta."
+        val all = StringBuilder()
+        for (p in parts) { val t = System.nanoTime(); val s = app.engine.hear(p, Ask(listOf("de", "es"), words)); note("%.1f s Ton, %.1f s Rechnen: %s".format(p.size / 16000.0, (System.nanoTime() - t) / 1e9, s?.heard)); all.append(s?.heard?.joinToString(" ") { it.text }.orEmpty()).append(" | ") }
+        val t = all.toString().replace(".", ""); for (x in listOf("20000", "12500", "38000", "7000", "4000")) assertTrue("$x fehlt: $t", x in t)
     }
 
-    @Test fun deleteAndUndo() {
-        launch()
-        obj("First entry").longClick(); obj("1 selected"); shot("03-select")
-        obj("Delete").click()
-        assertTrue(device.wait(Until.gone(By.text("First entry")), 8000))
-        obj("Undo").click(); obj("First entry")
+    @Test fun b_dictate() {
+        play("diktat.wav", end = false); launch(); shot("00-leer"); obj("Speak").click(); obj("Done"); Thread.sleep(2500); shot("01-sprechen")
+        until("Text", 90) { model().listener.said.size >= 2 }; shot("02-verstanden"); obj("Done").click(); obj("Copy", 60); shot("03-text")
+        val n = main { app.store.notes.single() }; note("Diktat: ${n.text}"); assertTrue(n.text, n.text.length > 40)
+        main { app.store.add("Morgen um acht den Motor von der Pumpe abholen und die Lager bestellen."); app.store.add("La reunión empieza a las nueve. Traer las medidas del tablero.", "PTT-20261228-WA0003.opus"); model().screen = null }
+        obj("Audio file"); shot("04-liste"); device.executeShellCommand("cmd uimode night yes"); Thread.sleep(1500); shot("05-liste-dunkel"); device.executeShellCommand("cmd uimode night no"); Thread.sleep(1500)
+        obj("Settings").click(); obj("German"); shot("06-einstellungen"); device.pressBack(); obj("Search").click(); obj("Back"); shot("07-suche")
     }
+
+    @Test fun c_listen() {
+        play("ausgaben.wav", end = false)
+        val i = Intent(ListenActivity.LISTEN).setPackage(context.packageName).putExtra("words", "Milch, Brot, Butter, nafta, peaje. 10.000 peaje. 25.000 Brot und Milch.").putExtra("title", "What did you spend?")
+        ActivityScenario.launchActivityForResult<ListenActivity>(i).use { s -> obj("What did you spend?"); Thread.sleep(16000); shot("10-feld"); obj("Done").click(); val r = s.result; assertEquals(Activity.RESULT_OK, r.resultCode); val j = r.resultData.getStringExtra("result")!!; note(j.replace(Regex("\\s+"), " ")); assertTrue(j, ((Json.read(j) as Map<*, *>)["pieces"] as List<*>).size >= 3) }
+    }
+
+    @Test fun d_recognize() {
+        play("diktat.wav", end = false)
+        ActivityScenario.launchActivityForResult<ListenActivity>(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).setPackage(context.packageName)).use { s -> val r = s.result; assertEquals(Activity.RESULT_OK, r.resultCode); assertTrue(r.resultData.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)!!.single().length > 15) }
+    }
+
+    @Test fun e_keyboard() {
+        play("diktat.wav"); val id = "${context.packageName}/com.xaytag.app.Keyboard"
+        device.executeShellCommand("ime enable $id"); device.executeShellCommand("ime set $id"); launch(); main { model().screen = com.xaytag.app.ui.Screen.Open(app.store.add("").id) }
+        obj("Share"); device.click(device.displayWidth / 2, device.displayHeight / 4); obj("Stop"); shot("20-tastatur")
+        until("Text im Feld", 90) { app.store.notes.first().text.length > 40 }; obj("Speak", 30); shot("21-tastatur-text"); note("Tastatur: " + main { app.store.notes.first().text })
+        val before = main { app.store.notes.first().text.length }; obj("Delete"); device.findObjects(By.desc("Delete").pkg(context.packageName)).last().click(); until("Löschen", 5) { app.store.notes.first().text.length == before - 1 }
+        device.executeShellCommand("cmd uimode night yes"); Thread.sleep(2500); shot("22-tastatur-dunkel"); device.executeShellCommand("ime reset")
+    }
+
+    @Test fun f_file() {
+        val f = File(context.cacheDir, "Recording.wav"); inst.context.assets.open("diktat.wav").use { i -> f.outputStream().use { i.copyTo(it) } }
+        launch(); main { model().read(Uri.fromFile(f)) }; Thread.sleep(1500); shot("30-datei"); obj("Copy", 90); val n = main { app.store.notes.single() }; note("Datei: ${n.text}"); assertTrue(n.text, n.text.length > 40)
+        obj("Delete").click(); obj("Undo").click(); until("Zurück", 5) { app.store.notes.size == 1 }
+        // Eine Datei ohne Ton stürzt nicht ab
+        f.writeText("kein Ton"); main { model().read(Uri.fromFile(f)) }; until("Fehler", 20) { model().listener.error != null }; shot("31-fehler")
+    }
+    private fun model() = ViewModelProvider(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).first() as AppActivity)[VoiceModel::class.java]
 }

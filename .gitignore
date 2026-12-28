@@ -5,3 +5,4 @@ local.properties
 *.keystore
 keystore.b64
 .idea/
+app/src/main/assets/model/

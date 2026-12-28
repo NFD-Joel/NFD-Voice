@@ -1,25 +1,24 @@
-# App-Vorlage
+# NFD Voice
 
-Grundgerüst der NFD-Apps: läuft auf GrapheneOS, wird von GitHub gebaut und über Obtainium aktualisiert.
-Kotlin und Jetpack Compose, ab Android 11, keine Google-Dienste.
+Sprache zu Text für Android, komplett auf dem Handy und ohne Google (GrapheneOS). **Stand:** 0.1, frühe Version.
 
-**Wie eine NFD-App aussieht und funktioniert, steht in [NFD-APPS.md](NFD-APPS.md).**
+- Einsprechen und kopieren, teilen oder verbessern. Sprachen dürfen von Satz zu Satz wechseln (Deutsch, Spanisch, Englisch, Portugiesisch, Französisch, Italienisch)
+- Tastatur zum Einsprechen in jeder App
+- Sprachnachrichten und Aufnahmen aus anderen Apps in Text verwandeln: einfach mit NFD Voice teilen
+- Andere Apps können Sprache abfragen, zum Beispiel [NFD Budget](https://github.com/NFD-Joel/NFD-Budget)
 
-## Neue App anlegen
+**Kein Internet.** Die App hat die Berechtigung dafür nicht, Ton wird nie gespeichert. Das Mikrofon läuft nur, solange du es siehst.
 
-1. Oben auf **Use this template > Create a new repository**, Sichtbarkeit **Public**.
-2. Unter **Settings > Secrets and variables > Actions** das Secret `KEYSTORE_PASSWORD` anlegen: zufällig, mindestens
-   32 Zeichen. Auch im Passwort-Manager speichern, ohne es gibt es später keine Updates mehr.
-3. In `app.properties` Name und ID eintragen und auf `main` pushen.
-4. Unter **Actions > Signaturschlüssel erzeugen** auf **Run workflow**. Danach baut GitHub das erste Release.
+Das Sprachmodell steckt in der App, deshalb ist sie rund 380 MB groß. Beim Verstehen braucht sie etwa 1 GB Arbeitsspeicher und gibt ihn danach wieder frei.
 
-Jeder Push auf `main` ergibt ein neues Release. `dev` wird gebaut und im Emulator getestet.
-Diese README danach durch eine eigene ersetzen und `NFD-APPS.md` in der neuen App löschen, sie wird nur hier gepflegt.
+Modell: [Whisper small](https://github.com/openai/whisper) (MIT) in der Fassung von [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), gerechnet mit [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT).
 
-## Installieren (Text für die README der App)
+## Installieren
 
-In [Obtainium](https://github.com/ImranR98/Obtainium) "Add App" wählen und die Adresse des Repos eintragen:
+In [Obtainium](https://github.com/ImranR98/Obtainium) die Adresse dieses Repos eintragen: `https://github.com/NFD-Joel/NFD-Voice`
 
-```
-https://github.com/NFD-Joel/MeineApp
-```
+## Für Entwickler
+
+Eigene App anbinden: Activity mit der Aktion `com.xaytag.voice.LISTEN` für ein Ergebnis starten. `words` (Text) nennt Beispiele, was gesagt werden könnte, `title` die Überschrift. Zurück kommt `result` als JSON: je Sprechpause ein Stück mit Lesarten, die sicherste zuerst. `RecognizerIntent.ACTION_RECOGNIZE_SPEECH` geht auch.
+
+Aufbau und Gestaltung stehen im [Profil der NFD-Apps](https://github.com/NFD-Joel/app-template/blob/main/NFD-APPS.md). Entwickelt wird auf `dev`, jeder Push auf `main` ist ein Release. Die Stimmen in den Tests sind künstlich, alle Beträge erfunden. Vor dem Bauen einmal `bash scripts/model.sh`.

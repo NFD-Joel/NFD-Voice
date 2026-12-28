@@ -28,6 +28,7 @@ android {
         versionCode = buildNumber
         versionName = "${config("version")}.$buildNumber"
         manifestPlaceholders["appName"] = config("name")
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -42,6 +43,8 @@ android {
     }
 
     buildTypes {
+        // Der Emulator läuft auf x86
+        debug { ndk { abiFilters += "x86_64" } }
         release {
             isMinifyEnabled = false
             // Ohne eigenen Schlüssel nur Testbuild mit dem Debug-Schlüssel, daraus entsteht kein Release.
@@ -58,6 +61,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // Ungepackt, damit Android das Modell direkt aus der APK lesen kann.
+    androidResources { noCompress += "onnx" }
     lint { checkReleaseBuilds = false }
 }
 
@@ -67,7 +72,9 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
