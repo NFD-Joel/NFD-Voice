@@ -43,7 +43,8 @@ class DeviceTest {
     @get:Rule val onFailure = object : TestWatcher() { override fun failed(e: Throwable?, d: Description) { device.takeScreenshot(File(shots, "FAIL-${d.methodName}.png")) } }
 
     @Before fun clean() {
-        inst.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO)
+        inst.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO); inst.uiAutomation.grantRuntimePermission(context.packageName, "android.permission.POST_NOTIFICATIONS")
+        context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
         device.executeShellCommand("cmd uimode night no")
         main { app.store.remove(app.store.notes.map { it.id }.toSet()) }
     }
@@ -96,17 +97,22 @@ class DeviceTest {
     }
 
     private fun other(app: String, t: String, sec: Int = 60): UiObject2 { repeat(sec * 4) { inst.uiAutomation.clearCache(); device.findObject(By.pkg(app).textContains(t))?.let { return it }; Thread.sleep(250) }; throw AssertionError("'$t' in $app nicht gefunden") }
+    /** Die Meldung oben im Bild. */
+    private fun banner(t: String, sec: Int = 60): UiObject2 { repeat(sec * 5) { inst.uiAutomation.clearCache(); device.findObject(By.pkg("com.android.systemui").textContains(t))?.let { return it }; Thread.sleep(200) }; throw AssertionError("Meldung '$t' fehlt") }
     private fun klaus() = context.startActivity(Intent(context, KlausActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     @Test fun g_klaus() {
         // Über die Assistent-Taste, wie mit dem Ein-Aus-Knopf
         note("Assistent: " + device.executeShellCommand("cmd role add-role-holder android.app.role.ASSISTANT ${context.packageName}") + device.executeShellCommand("cmd role get-role-holders android.app.role.ASSISTANT"))
         play("klaus-termin.wav", end = false); device.pressHome(); Thread.sleep(1000); device.executeShellCommand("input keyevent KEYCODE_ASSIST"); obj("Klaus is listening", 15); shot("40-klaus")
-        other("com.xaytag.calendar", "Zahnarzt"); Thread.sleep(1500); shot("41-kalender"); other("com.xaytag.calendar", "3:00 PM"); device.pressBack(); device.pressHome()
-        play("klaus-liste.wav", end = false); klaus(); other("com.xaytag.notes", "Milch"); Thread.sleep(1500); shot("42-liste"); device.pressHome()
-        play("klaus-timer.wav", end = false); klaus(); other("com.xaytag.clock", "Start"); Thread.sleep(1500); shot("43-timer"); device.pressHome()
-        // Budget fehlt hier, dann bietet Klaus die Adresse an
-        play("klaus-geld.wav", end = false); klaus(); obj("NFD Budget is missing", 60); shot("44-fehlt"); obj("Cancel").click(); Thread.sleep(800)
+        // Er trägt selbst ein und meldet es oben, der Startbildschirm bleibt
+        banner("Zahnarzt"); shot("41-meldung"); banner("Zahnarzt").click(); other("com.xaytag.calendar", "Zahnarzt"); Thread.sleep(1500); shot("42-kalender"); device.pressBack(); device.pressHome()
+        play("klaus-liste.wav", end = false); klaus(); banner("Einkaufsliste"); shot("43-meldung-liste"); banner("Einkaufsliste").click(); other("com.xaytag.notes", "Milch"); Thread.sleep(1200); shot("44-liste"); device.pressHome()
+        play("klaus-timer.wav", end = false); klaus(); banner("Timer"); shot("45-meldung-timer"); (device.findObject(By.pkg("com.android.systemui").text("Undo")) ?: device.findObject(By.pkg("com.android.systemui").text("UNDO")))!!.click(); banner("Undone"); shot("46-zurueck"); device.pressHome()
+        play("klaus-geld.wav", end = false); klaus(); banner("30.000"); shot("47-meldung-geld"); banner("30.000").click(); other("com.xaytag.budget", "30"); Thread.sleep(1500); shot("48-geld"); device.pressHome()
+        // Auf Wunsch wie früher nur ausfüllen, und ohne die App deren Adresse
+        main { app.store.enterDirectly(false) }; play("klaus-liste.wav", end = false); klaus(); other("com.xaytag.notes", "Milch"); device.pressHome(); main { app.store.enterDirectly(true) }
+        device.executeShellCommand("pm uninstall com.xaytag.budget"); play("klaus-geld.wav", end = false); klaus(); obj("NFD Budget is missing", 60); shot("49-fehlt"); obj("Cancel").click(); Thread.sleep(800)
         // Kein klarer Auftrag: nachfragen
         play("diktat.wav", end = false); klaus(); val end = System.currentTimeMillis() + 90_000; while (find("Say it again") == null && device.currentPackageName == context.packageName && System.currentTimeMillis() < end) Thread.sleep(300)
         note("Diktat bei Klaus: ${device.currentPackageName}"); shot("45-diktat"); device.pressHome()
@@ -126,8 +132,8 @@ class DeviceTest {
 
     @Test fun i_choose() {
         play("klaus-unklar.wav", end = false); device.pressHome(); klaus(); obj("What should this become?", 60); shot("48-was-daraus"); note("Unklar: " + device.findObject(By.clazz("android.widget.EditText")).text)
-        obj("Note").click(); other("com.xaytag.notes", "Motor"); Thread.sleep(1200); shot("49-notiz"); device.pressHome()
-        klaus(); obj("What should this become?", 60); device.findObject(By.clazz("android.widget.EditText")).text = "Morgen um 9 Uhr Motor prüfen"; obj("Add to calendar").click(); other("com.xaytag.calendar", "Motor prüfen"); device.pressHome()
+        obj("Note").click(); banner("Note saved"); banner("Note saved").click(); other("com.xaytag.notes", "Motor"); Thread.sleep(1200); shot("49-notiz"); device.pressHome()
+        klaus(); obj("What should this become?", 60); device.findObject(By.clazz("android.widget.EditText")).text = "Morgen um 9 Uhr Motor prüfen"; obj("Add to calendar").click(); banner("Motor prüfen"); device.pressHome()
     }
 
     @Test fun h_ask() {

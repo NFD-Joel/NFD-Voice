@@ -1,11 +1,11 @@
 # NFD Voice
 
-Sprache zu Text für Android, komplett auf dem Handy und ohne Google (GrapheneOS). **Stand:** 0.2, frühe Version.
+Sprache zu Text für Android, komplett auf dem Handy und ohne Google (GrapheneOS). **Stand:** 0.3, frühe Version.
 
 - Einsprechen und kopieren, teilen oder verbessern. Sprachen dürfen von Satz zu Satz wechseln (Deutsch, Spanisch, Englisch, Portugiesisch, Französisch, Italienisch)
 - Tastatur zum Einsprechen in jeder App
 - Sprachnachrichten und Aufnahmen aus anderen Apps in Text verwandeln: einfach mit NFD Voice teilen
-- **Klaus**, der Assistent: gedrückt halten, sagen, fertig ausgefüllt. „Morgen um 15 Uhr Zahnarzt“, „lista de compras: pan, leche“, „setz Butter auf die Einkaufsliste“, „erinnere mich am Montag an die Miete“, „50.000 nafta“, „weck mich um halb sieben“, „timer 10 minutes“, „öffne den Kalender“. Er füllt NFD Calendar, Notes, Budget oder Clock aus, gespeichert wird erst dort. Start mit beiden Lautstärketasten, über eine Kachel, ein eigenes Icon oder als digitaler Assistent
+- **Klaus**, der Assistent: sagen, fertig. „Morgen um 15 Uhr Zahnarzt“, „lista de compras: pan, leche“, „setz Butter auf die Einkaufsliste“, „erinnere mich am Montag an die Miete“, „50.000 nafta“, „weck mich um halb sieben“, „timer 10 minutes“, „öffne den Kalender“. Er trägt direkt in NFD Calendar, Notes, Budget oder Clock ein und meldet es oben im Bild: antippen zum Bearbeiten, Undo zum Zurücknehmen. Ist er unsicher, fragt er. Auf Wunsch füllt er die App nur aus. Start mit beiden Lautstärketasten, über eine Kachel, ein eigenes Icon oder als digitaler Assistent
 - Andere Apps können Sprache abfragen, zum Beispiel [NFD Budget](https://github.com/NFD-Joel/NFD-Budget)
 
 **Kein Internet.** Die App hat die Berechtigung dafür nicht, Ton wird nie gespeichert. Das Mikrofon läuft nur, solange du es siehst.
@@ -17,6 +17,10 @@ Modell: [Whisper small](https://github.com/openai/whisper) (MIT) in der Fassung 
 ## Installieren
 
 In [Obtainium](https://github.com/ImranR98/Obtainium) die Adresse dieses Repos eintragen: `https://github.com/NFD-Joel/NFD-Voice`
+
+## Wer darf eintragen?
+
+Nur NFD Voice, erkannt an seiner Signatur. Andere Apps können in Calendar, Notes, Budget und Clock nichts ungefragt speichern.
 
 ## Für Entwickler
 

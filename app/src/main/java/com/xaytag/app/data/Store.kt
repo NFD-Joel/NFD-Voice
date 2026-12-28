@@ -20,6 +20,12 @@ class Store(context: Context) {
     val notes = mutableStateListOf<Note>()
     var languages by mutableStateOf(prefs.getString("languages", null)?.split(',')?.filter { it in Engine.NAMES }?.ifEmpty { null } ?: listOf("de", "es", "en").let { a -> val l = Locale.getDefault().language; if (l in Engine.NAMES && l !in a) a + l else a }); private set
 
+    /** Klaus trägt gleich ein, statt die App nur auszufüllen. */
+    var direct by mutableStateOf(prefs.getBoolean("direct", true)); private set
+    fun enterDirectly(on: Boolean) { direct = on; prefs.edit().putBoolean("direct", on).apply() }
+    /** Nach Benachrichtigungen fragt Klaus nur einmal von sich aus. */
+    var askedNotices get() = prefs.getBoolean("askedNotices", false); set(v) = prefs.edit().putBoolean("askedNotices", v).apply()
+
     init {
         // Eine kaputte Datei nie überschreiben, sondern beiseitelegen
         if (file.exists()) runCatching { ((Json.read(file.readText()) as Map<*, *>)["texts"] as List<*>).map { val m = it as Map<*, *>; Note(m["id"] as String, (m["time"] as Number).toLong(), m["text"] as String, m["name"] as? String) } }.onSuccess { notes += it }.onFailure { file.renameTo(File(file.path + ".broken-" + System.currentTimeMillis())) }

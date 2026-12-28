@@ -97,7 +97,10 @@ private fun Rest.whenever(now: LocalDateTime, night: Boolean): When {
     take("(?:am |los )?(?:wochenenden?|fines? de semana)(?: immer)?")?.takeIf { night }?.let { w.repeat = "weekly"; w.days = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY) }
     val several = "$W(?:(?:, | und | y | and )(?:los |el )?$W)?"
     (take("(?:jeden|jede|cada|todos los|every) $several") ?: Regex("$W").let { null })?.let { m -> w.repeat = "weekly"; w.days = listOf(m[1], m[2]).filter { it.isNotEmpty() }.map(DAYS::getValue).toSet() }
-    if (night) while (true) { val m = take("(?:am |los |el |und |y |and |on )?$W") ?: break; w.days += DAYS.getValue(m[1]) }
+    // "montags", "los lunes" und "on mondays" heißt jede Woche, "am Montag" nicht
+    val names = DAYS.keys.filter { !it.endsWith("s") }.joinToString("|"); val spanish = "lunes|martes|miercoles|jueves|viernes|sabado|domingo"
+    if (w.repeat.isEmpty()) while (true) { val m = take("(?:(?:,|und|y|and) )?(?:los ($spanish)s?|(?:immer |on )?($names)s)(?: immer)?") ?: break; w.repeat = "weekly"; w.days += DAYS.getValue(m[1].ifEmpty { m[2] }) }
+    if (night) { while (true) { val m = take("(?:am |los |el |und |y |and |on |nachsten |este |next )*$W") ?: break; w.days += DAYS.getValue(m[1]) }; if (w.days.size > 1) w.repeat = "weekly" }
 
     // In zwei Stunden
     take("(?:in|en|dentro de) $LENGTH")?.let { w.exact = now.plusSeconds(seconds(it, 0).toLong()).let { t -> if (t.second > 0) t.plusMinutes(1).truncatedTo(ChronoUnit.MINUTES) else t }; w.clear = true }
@@ -201,6 +204,8 @@ fun understand(pieces: List<String>, now: LocalDateTime): Plan {
     if (r.has("wecker|wecke? mich|weck uns|alarma|alarm|despertador|despiertame|despertame|despertarme|wake me(?: up)?")) {
         r.take("(?:$ART )?(?:wecker|wecke? mich|weck uns|alarma|alarm|despertador|despiertame|despertame|despertarme|wake me(?: up)?)")
         val w = r.whenever(now, true); val t = w.exact?.toLocalTime() ?: w.time?.let { if (w.part == null && !w.clear && w.date == now.toLocalDate() && it <= now.toLocalTime() && it.hour < 12) it.plusHours(12) else it } ?: w.part?.let { LocalTime.of(it.usual, 0) }
+        // Nur an einem Tag: der nächste, an dem die Uhrzeit noch kommt
+        if (w.repeat.isEmpty() && w.days.size == 1 && t != null) { val d = w.days.first(); w.date = generateSequence(now.toLocalDate()) { it.plusDays(1) }.first { it.dayOfWeek == d && it.atTime(t) > now }; w.days = emptySet() }
         return Plan(What.ALARM, r.title().takeIf { it.length > 2 && plain(it) !in listOf("stelle", "stell", "auf") }.orEmpty(), t?.let { (w.date ?: now.toLocalDate()).atTime(it) }, days = w.days, text = base)
     }
 

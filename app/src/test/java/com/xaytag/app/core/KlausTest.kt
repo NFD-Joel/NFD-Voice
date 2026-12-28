@@ -59,6 +59,15 @@ class KlausTest {
         "Stell einen Timer auf 10 Minuten" to "TIMER 600", "Timer zehn Minuten" to "TIMER 600", "Pon un temporizador de una hora y media" to "TIMER 5400", "Timer 5 Minuten für die Nudeln" to "TIMER 300 Die Nudeln", "Set a timer for 90 seconds" to "TIMER 90", "Timer halbe Stunde" to "TIMER 1800", "Temporizador de 5 minutos" to "TIMER 300", "Timer 10" to "TIMER 600", "Timer 1 Stunde 20 Minuten" to "TIMER 4800",
         "Weck mich um 6:30 Uhr" to "ALARM 06:30", "Stell den Wecker auf halb sieben" to "ALARM 06:30", "Pon la alarma a las 6" to "ALARM 06:00", "Despiértame mañana a las 5 y media" to "ALARM 05:30", "Wecker um 6 Uhr von Montag bis Freitag" to "ALARM 06:00 MOTUWETHFR", "Wake me up at 7 am" to "ALARM 07:00", "Wecker jeden Samstag um 8 Uhr" to "ALARM 08:00 SA", "Alarma todos los días a las 6 y cuarto" to "ALARM 06:15 MOTUWETHFRSASU", "Wecker morgen 5 Uhr 45" to "ALARM 05:45",
     )
+    /** Ein Wochentag allein ist einmalig, sonst klingelt es ungefragt jede Woche. */
+    @Test fun onceOrWeekly() {
+        p("Weck mich am Freitag um 6 Uhr").let { assertTrue(it.days.isEmpty()); assertEquals(LocalDateTime.of(2027, 1, 1, 6, 0), it.start) }
+        p("Wecker am Montag um 18 Uhr").let { assertTrue(it.days.isEmpty()); assertEquals(LocalDateTime.of(2026, 12, 28, 18, 0), it.start) }
+        p("Pon la alarma el lunes a las 6").let { assertTrue(it.days.isEmpty()); assertEquals(LocalDateTime.of(2027, 1, 4, 6, 0), it.start) }
+        assertEquals(setOf(DayOfWeek.MONDAY), p("Wecker montags um 6 Uhr").days); assertEquals(setOf(DayOfWeek.MONDAY), p("Alarma los lunes a las 6").days); assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY), p("Wecker Montag und Donnerstag um 6 Uhr").days)
+        check("Entrenamiento los martes a las 19" to "EVENT 2026-12-29T19:00 Entrenamiento weekly", "Mittwochs um 18 Uhr Training" to "EVENT 2026-12-30T18:00 Training weekly", "Training am Mittwoch um 18 Uhr" to "EVENT 2026-12-30T18:00 Training", "Dentista el martes a las 10" to "EVENT 2026-12-29T10:00 Dentista")
+        assertEquals(setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY), p("Jeden Dienstag und Donnerstag um 19 Uhr Training").days)
+    }
     @Test fun moneyAndNotes() = check(
         "50.000 nafta" to "MONEY 50.000 nafta", "Ich habe heute 45.000 für Fleisch ausgegeben" to "MONEY Ich habe heute 45.000 für Fleisch ausgegeben", "Gasté 30 mil en el almuerzo" to "MONEY Gasté 30 mil en el almuerzo", "Trag 12.500 Milch ins Budget ein" to "MONEY 12.500 Milch", "Anota 5.000 peaje en gastos" to "MONEY 5.000 peaje",
         "Notiz: Der Schlüssel ist bei Ana" to "NOTE Der Schlüssel ist bei Ana", "Notiere, dass die Pumpe 15.000 kostet" to "NOTE Die Pumpe 15.000 kostet", "Toma nota que falta aceite" to "NOTE Falta aceite", "Merk dir, das Auto steht hinten" to "NOTE Das Auto steht hinten", "Schreib auf: Filter bestellen" to "NOTE Filter bestellen",
