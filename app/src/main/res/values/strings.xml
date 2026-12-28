@@ -1,3 +1,5 @@
 <resources>
     <string name="keyboard">Voice typing</string>
+    <string name="klaus_short">Ask for events, lists, expenses, alarms and timers</string>
+    <string name="klaus_text">Hold both volume keys to talk to Klaus. He only listens while you see him, and he gets no access to your screen.</string>
 </resources>

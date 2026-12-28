@@ -159,9 +159,14 @@ private fun SettingsScreen(model: VoiceModel) {
             item { SectionTitle("Klaus") }
             item { Card {
                 val pm = context.packageManager; val own = android.content.ComponentName(context, "com.xaytag.app.KlausLauncher"); var icon by remember { mutableStateOf(pm.getComponentEnabledSetting(own) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) }
-                Line(R.drawable.klaus, "Ask Klaus with the power button", "Choose NFD Voice as digital assistant. Then set “Press and hold power button” to assistant in Android's gesture settings.", onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }.recoverCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } })
+                fun go(action: String) { runCatching { context.startActivity(Intent(action)) }.recoverCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                Line(R.drawable.klaus, "Hold both volume keys", "Tap here, choose Klaus in the list, turn on the shortcut and pick the volume keys. Klaus gets no access to your screen.", onClick = { go(Settings.ACTION_ACCESSIBILITY_SETTINGS) })
+                if (android.os.Build.VERSION.SDK_INT >= 33) Line(null, "Add the quick settings tile", "Swipe down from the top and tap Klaus", onClick = {
+                    context.getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(android.content.ComponentName(context, com.xaytag.app.KlausTile::class.java), "Klaus", android.graphics.drawable.Icon.createWithResource(context, R.drawable.klaus), context.mainExecutor) { r -> if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) model.message = Message("The tile is already there") else if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) model.message = Message("Tile added") }
+                })
+                Line(null, "Swipe from a bottom corner", "Choose NFD Voice as digital assistant. With gesture navigation, also turn on “Swipe to invoke assistant” in Android's navigation settings.", onClick = { go(Settings.ACTION_VOICE_INPUT_SETTINGS) })
                 Line(null, "Klaus on the home screen", "A separate icon in the app list", Modifier.toggleable(icon, role = Role.Switch) { icon = it; pm.setComponentEnabledSetting(own, if (it) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP) }) { Switch(icon, null, Modifier.padding(start = 12.dp)) }
-                Line(null, "What Klaus can do", "Events, tasks, notes, checklists, expenses, alarms and timers, in German, Spanish and English. He fills in the right app, you save it there. There is also a Klaus tile for the quick settings.")
+                Line(null, "What Klaus can do", "Events, tasks, notes, checklists, expenses, alarms and timers, in German, Spanish and English. He fills in the right app, you save it there.")
             } }
             item { SectionTitle("Speak in other apps") }
             item { Card {

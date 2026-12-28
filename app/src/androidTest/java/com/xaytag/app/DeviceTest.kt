@@ -112,6 +112,18 @@ class DeviceTest {
         note("Diktat bei Klaus: ${device.currentPackageName}"); shot("45-diktat"); device.pressHome()
     }
 
+    /** Beide Lautstärketasten halten, so wie der Nutzer es in Android einschaltet. */
+    @Test fun j_volumeKeys() {
+        play("klaus-unklar.wav", end = false); val t = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        note("Kurzbefehle: " + context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.ACCESSIBILITY_SHORTCUT_TARGET").setPackage(context.packageName), 0).map { it.activityInfo.name } + t.isEnabled)
+        device.executeShellCommand("settings put secure accessibility_shortcut_dialog_shown 1"); device.executeShellCommand("settings put secure accessibility_shortcut_target_service ${context.packageName}/com.xaytag.app.KlausActivity"); Thread.sleep(2000)
+        device.pressHome(); Thread.sleep(1000); device.executeShellCommand("input keycombination -t 4500 KEYCODE_VOLUME_UP KEYCODE_VOLUME_DOWN"); Thread.sleep(1500); shot("50-lautstaerke"); obj("What should this become?", 60); obj("Cancel").click(); device.executeShellCommand("settings delete secure accessibility_shortcut_target_service"); Thread.sleep(800)
+        // So findet man es in Android
+        context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(3000); shot("51-android-liste")
+        inst.uiAutomation.clearCache(); device.wait(androidx.test.uiautomator.Until.findObject(By.pkg("com.android.settings").text("Klaus")), 5000)!!.click(); Thread.sleep(2500); shot("52-android-klaus")
+        device.findObject(By.pkg("com.android.settings").textContains("shortcut"))?.click(); Thread.sleep(2500); shot("54-android-kurzbefehl"); device.pressHome()
+    }
+
     @Test fun i_choose() {
         play("klaus-unklar.wav", end = false); device.pressHome(); klaus(); obj("What should this become?", 60); shot("48-was-daraus"); note("Unklar: " + device.findObject(By.clazz("android.widget.EditText")).text)
         obj("Note").click(); other("com.xaytag.notes", "Motor"); Thread.sleep(1200); shot("49-notiz"); device.pressHome()
@@ -121,7 +133,7 @@ class DeviceTest {
     @Test fun h_ask() {
         launch(); val a = app.sound; app.sound = { object : Source { var n = 0; override fun read(into: FloatArray): Int { Thread.sleep(5); into.fill(0f); return if (n++ > 30) -1 else into.size }; override fun close() {} } }
         klaus(); obj("Nothing was understood", 20); shot("46-stille"); app.sound = a; device.pressBack(); Thread.sleep(800)
-        launch(); obj("Settings").click(); obj("German"); device.findObject(By.scrollable(true)).scroll(androidx.test.uiautomator.Direction.DOWN, 0.7f); Thread.sleep(500); shot("47-klaus-einstellungen")
+        launch(); obj("Settings").click(); obj("German"); device.findObject(By.scrollable(true)).scroll(androidx.test.uiautomator.Direction.DOWN, 0.55f); Thread.sleep(500); shot("47-klaus-einstellungen"); obj("Hold both volume keys"); obj("Add the quick settings tile").click(); Thread.sleep(2000); shot("53-kachel"); device.pressBack(); Thread.sleep(500)
         // Jeder Auftrag findet eine App, oder Klaus merkt, dass sie fehlt
         val now = java.time.LocalDateTime.now()
         for ((s, what) in listOf("Morgen um 15 Uhr Zahnarzt" to What.EVENT, "Weck mich um 6 Uhr" to What.ALARM, "Einkaufsliste: Milch" to What.LIST, "Öffne den Kalender" to What.OPEN)) { val p = understand(listOf(s), now); assertEquals(what, p.what); val i = Hand.intent(context, p, listOf(Heard(s, "de", 0f))); assertNotNull("$s $i", i.resolveActivity(context.packageManager)) }

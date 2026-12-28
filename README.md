@@ -5,7 +5,7 @@ Sprache zu Text für Android, komplett auf dem Handy und ohne Google (GrapheneOS
 - Einsprechen und kopieren, teilen oder verbessern. Sprachen dürfen von Satz zu Satz wechseln (Deutsch, Spanisch, Englisch, Portugiesisch, Französisch, Italienisch)
 - Tastatur zum Einsprechen in jeder App
 - Sprachnachrichten und Aufnahmen aus anderen Apps in Text verwandeln: einfach mit NFD Voice teilen
-- **Klaus**, der Assistent: gedrückt halten, sagen, fertig ausgefüllt. „Morgen um 15 Uhr Zahnarzt“, „lista de compras: pan, leche“, „setz Butter auf die Einkaufsliste“, „erinnere mich am Montag an die Miete“, „50.000 nafta“, „weck mich um halb sieben“, „timer 10 minutes“, „öffne den Kalender“. Er füllt NFD Calendar, Notes, Budget oder Clock aus, gespeichert wird erst dort. Start über die Assistent-Taste, eine Kachel oder ein eigenes Icon
+- **Klaus**, der Assistent: gedrückt halten, sagen, fertig ausgefüllt. „Morgen um 15 Uhr Zahnarzt“, „lista de compras: pan, leche“, „setz Butter auf die Einkaufsliste“, „erinnere mich am Montag an die Miete“, „50.000 nafta“, „weck mich um halb sieben“, „timer 10 minutes“, „öffne den Kalender“. Er füllt NFD Calendar, Notes, Budget oder Clock aus, gespeichert wird erst dort. Start mit beiden Lautstärketasten, über eine Kachel, ein eigenes Icon oder als digitaler Assistent
 - Andere Apps können Sprache abfragen, zum Beispiel [NFD Budget](https://github.com/NFD-Joel/NFD-Budget)
 
 **Kein Internet.** Die App hat die Berechtigung dafür nicht, Ton wird nie gespeichert. Das Mikrofon läuft nur, solange du es siehst.

@@ -1,0 +1,4 @@
+<!-- Dadurch bietet Android Klaus für die Lautstärketasten an. Klaus bekommt dafür keine Rechte auf den Bildschirm. -->
+<accessibility-shortcut-target xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/klaus_text"
+    android:summary="@string/klaus_short" />
