@@ -2,6 +2,8 @@ package com.xaytag.app.data
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import com.xaytag.app.core.*
@@ -31,6 +33,7 @@ object Hand {
             What.MONEY -> Intent("com.xaytag.budget.HEARD").putExtra("result", heard.map { h -> Said(listOf(understand(listOf(h.text), java.time.LocalDateTime.now()).let { if (it.what == What.MONEY) h.copy(text = it.text) else h })) }.json())
             What.ALARM -> Intent(AlarmClock.ACTION_SET_ALARM).apply {
                 p.start?.let { putExtra(AlarmClock.EXTRA_HOUR, it.hour); putExtra(AlarmClock.EXTRA_MINUTES, it.minute) }; if (p.title.isNotEmpty()) putExtra(AlarmClock.EXTRA_MESSAGE, p.title)
+                if (p.days.isEmpty()) p.start?.let { putExtra("com.xaytag.DATE", it.toLocalDate().toEpochDay()) }
                 if (p.days.isNotEmpty()) putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(p.days.sorted().map { if (it == DayOfWeek.SUNDAY) Calendar.SUNDAY else it.value + 1 }))
             }
             What.TIMER -> Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_MESSAGE, p.title).apply { if (p.seconds > 0) putExtra(AlarmClock.EXTRA_LENGTH, p.seconds) }
@@ -41,5 +44,13 @@ object Hand {
         if (has(c, app)) i.setPackage(app)
         return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+    /** Trägt direkt ein. null: Es fehlt etwas oder die App kann das noch nicht, dann öffnet sie sich wie früher. */
+    fun enter(c: Context, p: Plan, heard: List<Heard>): Bundle? {
+        if (p.what == What.OPEN || missing(c, p)) return null
+        val i = intent(c, p, heard)
+        return try { c.contentResolver.call(door(app(p)), "add", i.action, i.extras)?.takeIf { it.getString("id") != null } } catch (e: Exception) { android.util.Log.w("NFD", "Klaus", e); null }
+    }
+    fun undo(c: Context, app: String, what: String): Boolean = try { c.contentResolver.call(door(app), "undo", null, Bundle().apply { putString("undo", what) }); true } catch (e: Exception) { android.util.Log.w("NFD", "Klaus", e); false }
+    private fun door(app: String) = Uri.parse("content://$app.klaus")
     fun missing(c: Context, p: Plan) = !has(c, app(p))
 }

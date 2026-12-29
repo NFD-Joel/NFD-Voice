@@ -159,6 +159,7 @@ private fun SettingsScreen(model: VoiceModel) {
             item { SectionTitle("Klaus") }
             item { Card {
                 val pm = context.packageManager; val own = android.content.ComponentName(context, "com.xaytag.app.KlausLauncher"); var icon by remember { mutableStateOf(pm.getComponentEnabledSetting(own) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) }
+                Line(null, "Enter right away", "Klaus saves by himself and tells you at the top of the screen. Tap the message to edit, or undo it. If off, he only fills in the app.", Modifier.toggleable(model.store.direct, role = Role.Switch, onValueChange = model.store::enterDirectly)) { Switch(model.store.direct, null, Modifier.padding(start = 12.dp)) }
                 fun go(action: String) { runCatching { context.startActivity(Intent(action)) }.recoverCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
                 Line(R.drawable.klaus, "Hold both volume keys", "Tap here, choose Klaus in the list, turn on the shortcut and pick the volume keys. Klaus gets no access to your screen.", onClick = { go(Settings.ACTION_ACCESSIBILITY_SETTINGS) })
                 if (android.os.Build.VERSION.SDK_INT >= 33) Line(null, "Add the quick settings tile", "Swipe down from the top and tap Klaus", onClick = {
@@ -166,7 +167,7 @@ private fun SettingsScreen(model: VoiceModel) {
                 })
                 Line(null, "Swipe from a bottom corner", "Choose NFD Voice as digital assistant. With gesture navigation, also turn on “Swipe to invoke assistant” in Android's navigation settings.", onClick = { go(Settings.ACTION_VOICE_INPUT_SETTINGS) })
                 Line(null, "Klaus on the home screen", "A separate icon in the app list", Modifier.toggleable(icon, role = Role.Switch) { icon = it; pm.setComponentEnabledSetting(own, if (it) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP) }) { Switch(icon, null, Modifier.padding(start = 12.dp)) }
-                Line(null, "What Klaus can do", "Events, tasks, notes, checklists, expenses, alarms and timers, in German, Spanish and English. He fills in the right app, you save it there.")
+                Line(null, "What Klaus can do", "Events, tasks, notes, checklists, expenses, alarms and timers, in German, Spanish and English. When he is not sure, he asks.")
             } }
             item { SectionTitle("Speak in other apps") }
             item { Card {

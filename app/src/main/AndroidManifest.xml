@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Neue Berechtigungen auch in app.properties erlauben. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Klaus sagt, was er eingetragen hat -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Klaus trägt nur in diese Apps ein -->
@@ -100,6 +102,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <receiver android:name=".data.UndoReceiver" android:exported="false" />
         <service
             android:name=".KlausTile"
             android:exported="true"
