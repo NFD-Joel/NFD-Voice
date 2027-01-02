@@ -23,10 +23,11 @@ class AppActivity : ComponentActivity() {
         if (savedInstanceState == null) shared(intent)
         setContent { AppTheme { Root(model) } }
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); shared(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); visit.end(); shared(intent) }
+    private val visit = Visit(this)
     private fun shared(i: Intent) {
         if (i.action != Intent.ACTION_SEND || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         // Nur was eine andere App freigibt, nie Pfade in die eigenen Dateien
-        IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.takeIf { it.scheme == "content" }?.let(model::read)
+        IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.takeIf { it.scheme == "content" }?.let { model.read(it); visit.start { model.screen != null } }
     }
 }
